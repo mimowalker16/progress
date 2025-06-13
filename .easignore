@@ -1,0 +1,20 @@
+# ===========================
+# Fichiers/métiers à ignorer
+# ===========================
+node_modules/
+.expo/
+.expo-shared/
+*.log
+
+# =============================
+# Dossiers système à exclure
+# =============================
+**/AppData/**
+**/CertificateRevocation/**
+**/OneDrive/**
+
+# ===================================
+# Dossiers “natifs” (gérés par Expo)
+# ===================================
+/android
+/ios
