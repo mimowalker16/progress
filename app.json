@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -20,8 +19,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
-      "package": "com.anonymous.monapp"
+      "package": "com.mimououou.monapp"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -31,8 +29,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "29b14f69-fecb-479a-8513-5932442463eb"
+        "projectId": "58a1557a-1b19-4bb2-9f3a-6fff2cab1e4a"
       }
-    }
+    },
+    "owner": "mimououou"
   }
 }

@@ -10,47 +10,36 @@ import {
   Image,
   Dimensions,
   ImageSourcePropType,
-  TouchableOpacity, // Ajouté pour le bouton d'édition
-  Modal,            // Ajouté pour le pop-up de modification
-  TextInput, 
 } from "react-native";
 import { useFonts } from "expo-font";
-import * as ImagePicker from "expo-image-picker"; // Ajouté pour la sélection d'image
-import AsyncStorage from '@react-native-async-storage/async-storage'; // Ajouté pour la persistance
 
 // card images
 const cardImages = [
   require("./assets/devantimage.jpg"),
   require("./assets/arieremage.jpg"),
 ] as const;
-const defaultProfileImage = require("./assets/icon.png");//tswirtk l pfp hna
-// Clés pour AsyncStorage
-const ASYNC_STORAGE_KEYS = {
-  FRONT_TEXT1: '@CardScreen:frontText1',
-  FRONT_TEXT2: '@CardScreen:frontText2',
-  PROFILE_IMAGE_SOURCE: '@CardScreen:profileImageSource',
-};
-const DEFAULT_IMAGE_MARKER = "DEFAULT_IMAGE_MARKER"; // Marqueur pour l'image par défaut
+const defaultProfileImage = require("./assets/icon.png");
 
 interface RotatingCardsProps {
   frontText1: string;
   frontText2: string;
   frontProfileImage: ImageSourcePropType; // Nouvelle propriété pour l'image de profil
+  qrCodeImage: ImageSourcePropType; // Nouvelle propriété pour le QR code
 }
 
-export default function CardScreen() {
+interface CardScreenProps {
+  cardText1?: string;
+  cardText2?: string;
+  profileImage?: string;
+  qrCode?: string; // Nouvelle propriété pour le QR code
+}
 
-    const [currentFrontText1, setCurrentFrontText1] = useState("LA9AB");
-  const [currentFrontText2, setCurrentFrontText2] = useState("ASM");
+export default function CardScreen({ cardText1 = "LA9AB", cardText2 = "ASM", profileImage = "DEFAULT_IMAGE_MARKER", qrCode = "DEFAULT_QR_MARKER" }: CardScreenProps) {
+
+    const [currentFrontText1, setCurrentFrontText1] = useState(cardText1);
+  const [currentFrontText2, setCurrentFrontText2] = useState(cardText2);
   const [currentProfileImage, setCurrentProfileImage] = useState<ImageSourcePropType>(defaultProfileImage);
-
-  // États pour le modal de modification
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [modalText1, setModalText1] = useState("");
-  const [modalText2, setModalText2] = useState("");
-  const [modalImage, setModalImage] = useState<ImageSourcePropType | null>(null);
-  const [clickCount, setClickCount] = useState(0);
-  const [firstClickTimestamp, setFirstClickTimestamp] = useState<number | null>(null);
+  const [currentQrCodeImage, setCurrentQrCodeImage] = useState<ImageSourcePropType>(defaultProfileImage); // Using default icon as placeholder
 
   const [fontsLoaded] = useFonts({
     "TitilliumWeb-SemiBold": require("./assets/fonts/TitilliumWeb-SemiBold.ttf"),
@@ -58,101 +47,28 @@ export default function CardScreen() {
   });
 
   useEffect(() => {
-    const loadCardData = async () => {
-      try {
-        const savedText1 = await AsyncStorage.getItem(ASYNC_STORAGE_KEYS.FRONT_TEXT1);
-        const savedText2 = await AsyncStorage.getItem(ASYNC_STORAGE_KEYS.FRONT_TEXT2);
-        const savedImageSource = await AsyncStorage.getItem(ASYNC_STORAGE_KEYS.PROFILE_IMAGE_SOURCE);
+    // Update state when props change
+    setCurrentFrontText1(cardText1);
+    setCurrentFrontText2(cardText2);
+  }, [cardText1, cardText2]);
 
-        if (savedText1 !== null) {
-          setCurrentFrontText1(savedText1);
-        }
-        if (savedText2 !== null) {
-          setCurrentFrontText2(savedText2);
-        }
-        if (savedImageSource !== null) {
-          if (savedImageSource === DEFAULT_IMAGE_MARKER) {
-            setCurrentProfileImage(defaultProfileImage);
-          } else {
-            // C'est un URI
-            setCurrentProfileImage({ uri: savedImageSource });
-          }
-        }
-      } catch (e) {
-        console.error("Failed to load card data from AsyncStorage", e);
-      }
-    };
-
-    loadCardData();
-  }, []);
-    const openSettingsModal = () => {
-    setModalText1(currentFrontText1);
-    setModalText2(currentFrontText2);
-    setModalImage(currentProfileImage);
-    setIsModalVisible(true);
-  };
-
-  const handleSaveChanges = async () => { // Rendre la fonction asynchrone
-    setCurrentFrontText1(modalText1);
-    setCurrentFrontText2(modalText2);
-    if (modalImage) {
-      setCurrentProfileImage(modalImage);
-    }
-    setIsModalVisible(false);
-     try {
-      await AsyncStorage.setItem(ASYNC_STORAGE_KEYS.FRONT_TEXT1, modalText1);
-      await AsyncStorage.setItem(ASYNC_STORAGE_KEYS.FRONT_TEXT2, modalText2);
-
-      if (modalImage) {
-        if (typeof modalImage === 'object' && 'uri' in modalImage && modalImage.uri) {
-          // Si c'est une image sélectionnée (objet avec uri)
-          await AsyncStorage.setItem(ASYNC_STORAGE_KEYS.PROFILE_IMAGE_SOURCE, modalImage.uri);
-        } else if (modalImage === defaultProfileImage) {
-          // Si c'est l'image par défaut (nombre retourné par require)
-          await AsyncStorage.setItem(ASYNC_STORAGE_KEYS.PROFILE_IMAGE_SOURCE, DEFAULT_IMAGE_MARKER);
-        }
-      }
-    } catch (e) {
-      console.error("Failed to save card data to AsyncStorage", e);
-    }
-  };
-
-  const pickImageAsync = async () => {
-    let result = await ImagePicker.launchImageLibraryAsync({
-      allowsEditing: true, // <-- CETTE LIGNE ACTIVE L'ÉDITEUR NATIF
-      aspect: [127, 173], // <-- CECI SUGGÈRE LE RATIO POUR LE CADRAGE
-      quality: 1,
-    });
-
-    if (!result.canceled) {
-      setModalImage({ uri: result.assets[0].uri });
+  useEffect(() => {
+    // Set profile image based on prop
+    if (profileImage && profileImage !== "DEFAULT_IMAGE_MARKER") {
+      setCurrentProfileImage({ uri: profileImage });
     } else {
-      alert("You did not select any image.");
+      setCurrentProfileImage(defaultProfileImage);
     }
-  };
+  }, [profileImage]);
 
-const handleEditButtonPress = () => {
-    const currentTime = Date.now();
-
-    if (firstClickTimestamp === null || currentTime - firstClickTimestamp > 1000) {
-      // Premier clic d'une nouvelle séquence ou hors de la fenêtre de 5 secondes
-      setClickCount(1);
-      setFirstClickTimestamp(currentTime);
+  useEffect(() => {
+    // Set QR code image based on prop
+    if (qrCode && qrCode !== "DEFAULT_QR_MARKER") {
+      setCurrentQrCodeImage({ uri: qrCode });
     } else {
-      // Clic suivant dans la fenêtre de 5 secondes
-      const newClickCount = clickCount + 1;
-      setClickCount(newClickCount);
-
-      if (newClickCount === 5) {
-        openSettingsModal();
-        setClickCount(0); // Réinitialiser pour la prochaine séquence
-        setFirstClickTimestamp(null); // Réinitialiser l'horodatage
-      }
+      setCurrentQrCodeImage(defaultProfileImage); // Using default as placeholder
     }
-  };
-
-
-
+  }, [qrCode]);
 
   if (!fontsLoaded) {
     return <ActivityIndicator style={styles.loader} />;
@@ -160,56 +76,15 @@ const handleEditButtonPress = () => {
 
   return (
     <View style={styles.container}>
-            <View style={styles.headerContainer}>
-
-      <Text style={styles.headerRightText}>Setram Card</Text>
-      {/* Pass your dynamic text here */}
-           <TouchableOpacity onPress={handleEditButtonPress} style={styles.editButton}>
-          {/* Le texte est maintenant invisible, mais le bouton reste cliquable grâce à son style */}
-        </TouchableOpacity>
+      <View style={styles.headerContainer}>
+        <Text style={styles.headerRightText}>Setram Card</Text>
       </View>
       <RotatingCards
-  frontText1={currentFrontText1}
+        frontText1={currentFrontText1}
         frontText2={currentFrontText2}
         frontProfileImage={currentProfileImage}
+        qrCodeImage={currentQrCodeImage}
       />
-
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={isModalVisible}
-        onRequestClose={() => setIsModalVisible(false)}
-      >
-        <View style={styles.modalCenteredView}>
-          <View style={styles.modalView}>
-            <Text style={styles.modalTitle}>Modifier la carte</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Nom en majuscules"
-              value={modalText1}
-              onChangeText={setModalText1}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="Prénom en majuscules"
-              value={modalText2}
-              onChangeText={setModalText2}
-            />
-            <TouchableOpacity style={styles.modalButton} onPress={pickImageAsync}>
-              <Text style={styles.modalButtonText}>Changer l'image de profil</Text>
-            </TouchableOpacity>
-            {modalImage && typeof modalImage === 'object' && 'uri' in modalImage && (
-              <Image source={{uri: modalImage.uri}} style={styles.modalImagePreview} />
-            )}
-            <TouchableOpacity style={[styles.modalButton, styles.saveButton]} onPress={handleSaveChanges}>
-              <Text style={styles.modalButtonText}>Sauvegarder</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.modalButton, styles.cancelButton]} onPress={() => setIsModalVisible(false)}>
-              <Text style={styles.modalButtonText}>Annuler</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -221,6 +96,7 @@ const RotatingCards: React.FC<RotatingCardsProps> = ({
   frontText1,
   frontText2,
   frontProfileImage,
+  qrCodeImage,
 }) => {
   const rotate = useRef(new Animated.Value(0)).current;
   const rotationRef = useRef<number>(0);
@@ -306,6 +182,12 @@ const RotatingCards: React.FC<RotatingCardsProps> = ({
             style={styles.profileImageOverlay} // Nouveau style pour l'image de profil
             resizeMode="cover" // Ajustez au besoin (ex: "contain")
           />
+          {/* QR Code */}
+          <Image
+            source={qrCodeImage}
+            style={styles.qrCodeOverlay}
+            resizeMode="contain"
+          />
         </View>
       </Animated.View>
       <Animated.View style={[styles.card, backStyle]} pointerEvents="none">
@@ -320,6 +202,11 @@ const RotatingCards: React.FC<RotatingCardsProps> = ({
 };
 
 const { width } = Dimensions.get("window");
+
+// Card dimensions for responsive calculations
+const CARD_WIDTH = 350;
+const CARD_HEIGHT = 575.5;
+
 const styles = StyleSheet.create({
   loader: {
     flex: 1,
@@ -331,13 +218,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     backgroundColor: "#F5F5F5",
   },
-    headerContainer: { // Pour aligner le titre et le bouton Modifier
+  headerContainer: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",
     marginTop: 20,
-    marginBottom: 10, // Espace avant la carte
+    marginBottom: 10,
   },
   headerRightText: {
     alignSelf: "flex-start",
@@ -351,8 +238,8 @@ const styles = StyleSheet.create({
     marginVertical: 20,
   },
   card: {
-    width: 350,
-    height: 575.5,
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
     borderRadius: 20,
     backgroundColor: "#fff",
     overflow: "hidden",
@@ -381,91 +268,36 @@ const styles = StyleSheet.create({
   },
  textPosition1: {
     color: "#000",
-
-    bottom: 221,
-    right: 146, // Coordonnée pour le positionnement du bloc de texte
+    bottom: CARD_HEIGHT * 0.384, // 221/575.5 = 38.4% from bottom
+    right: CARD_WIDTH * 0.417, // 146/350 = 41.7% from right
     transform: [{ rotate: "-90deg" }],
-    // Ajout de dimensions fixes et alignement
-    width: 130, // Étendue verticale du texte sur la carte après rotation
-    height: 20, // Étendue horizontale du texte sur la carte après rotation
-    textAlign: 'left', // Aligne le texte à gauche (devient en haut après rotation)
-    // numberOfLines: 1, // Optionnel: pour forcer une seule ligne et tronquer si besoin
+    width: CARD_WIDTH * 0.371, // 130/350 = 37.1% of card width
+    height: CARD_WIDTH * 0.057, // 20/350 = 5.7% of card width
+    textAlign: 'left',
   },
   textPosition2: {
     color: "#000",
-    bottom: 222,
-    right: 108, // Coordonnée pour le positionnement du bloc de texte
+    bottom: CARD_HEIGHT * 0.386, // 222/575.5 = 38.6% from bottom
+    right: CARD_WIDTH * 0.309, // 108/350 = 30.9% from right
     transform: [{ rotate: "-90deg" }],
-    width: 130, // Étendue verticale du texte sur la carte après rotation
-    height: 20, // Étendue horizontale du texte sur la carte après rotation
-    textAlign: 'left', // Aligne le texte à gauche (devient en haut après rotation)
-    // numberOfLines: 1, // Optionnel: pour forcer une seule ligne et tronquer si besoin
+    width: CARD_WIDTH * 0.371, // 130/350 = 37.1% of card width
+    height: CARD_WIDTH * 0.057, // 20/350 = 5.7% of card width
+    textAlign: 'left',
   },
-  profileImageOverlay: { //pfp modifiable lazem exact had les dimensions
+  profileImageOverlay: { // Profile image - responsive positioning
     position: "absolute",
-    width: 127, // Largeur d'exemple, ajustez au besoin
-    height: 173, // Hauteur d'exemple, ajustez au besoin
-    top: 407, // Position depuis le haut d'exemple, ajustez au besoin
-    left: 137, // Position depuis la gauche d'exemple, ajustez au besoin
-        transform: [{ rotate: "-90deg" }], // Ajout de la rotation pour l'image
-
+    width: CARD_WIDTH * 0.363, // 127/350 = 36.3% of card width
+    height: CARD_HEIGHT * 0.301, // 173/575.5 = 30.1% of card height
+    top: CARD_HEIGHT * 0.707, // 407/575.5 = 70.7% from top
+    left: CARD_WIDTH * 0.391, // 137/350 = 39.1% from left
+    transform: [{ rotate: "-90deg" }],
   },
-  // Styles pour le bouton Modifier
-  editButton: {
-    paddingVertical: 22,
-    paddingHorizontal: 50,
-    borderRadius: 5,
+  qrCodeOverlay: { // QR code - responsive positioning
+    position: "absolute",
+    width: CARD_WIDTH * 0.514, // 180/350 = 51.4% of card width
+    height: CARD_WIDTH * 0.514, // Keep it square based on width
+    top: CARD_HEIGHT * 0.045, // 26/575.5 = 4.5% from top
+    left: CARD_WIDTH * 0.303, // 106/350 = 30.3% from left
+    transform: [{ rotate: "-90deg" }],
   },
-  // Styles pour le Modal de modification
-  modalCenteredView: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.5)",
-  },
-  modalView: {
-    margin: 20,
-    backgroundColor: "white",
-    borderRadius: 20,
-    padding: 25,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-    width: "90%",
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontFamily: "TitilliumWeb-SemiBold",
-    marginBottom: 15,
-  },
-  input: {
-    width: "100%",
-    height: 40,
-    borderColor: "gray",
-    borderWidth: 1,
-    borderRadius: 5,
-    marginBottom: 15,
-    paddingHorizontal: 10,
-  },
-  modalButton: {
-    backgroundColor: "#007AFF",
-    padding: 10,
-    borderRadius: 5,
-    marginBottom: 10,
-    width: "100%",
-    alignItems: "center",
-  },
-  modalButtonText: {
-    color: "white",
-    fontFamily: "TitilliumWeb-SemiBold",
-  },
-  saveButton: { backgroundColor: "#4CD964" /* Vert */ },
-  cancelButton: { backgroundColor: "#FF3B30" /* Rouge */ },
-  modalImagePreview: { width: 127, height: 173, borderRadius: 5, marginBottom: 15, resizeMode: 'contain', borderWidth: 1, borderColor: '#ddd' },
 });
